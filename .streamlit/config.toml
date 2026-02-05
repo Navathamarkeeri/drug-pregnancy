@@ -1,0 +1,8 @@
+# Streamlit config for local and Community Cloud deployment
+
+[server]
+headless = true
+port = 8501
+
+[browser]
+gatherUsageStats = false

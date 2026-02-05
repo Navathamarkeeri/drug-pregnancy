@@ -1,16 +1,24 @@
 """
 Streamlit UI for Pharmacy Safety Agent
-Improved Layout Version
+Run from project root: streamlit run ui/streamlit_app.py
 """
 
-import streamlit as st
 import os
 import sys
 
-# Add parent directory to path
-sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+# Ensure project root is on path and CWD (fixes local + Streamlit Cloud)
+_THIS_DIR = os.path.dirname(os.path.abspath(__file__))
+_PROJECT_ROOT = os.path.dirname(_THIS_DIR)
+if _PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, _PROJECT_ROOT)
+os.chdir(_PROJECT_ROOT)
 
-from agent.pharmacy_agent import PharmacySafetyAgent
+import streamlit as st
+
+# Lazy import after path is set so agent/tools resolve
+def _load_agent():
+    from agent.pharmacy_agent import PharmacySafetyAgent
+    return PharmacySafetyAgent
 
 # Page configuration
 st.set_page_config(
@@ -24,49 +32,43 @@ if "agent" not in st.session_state:
     st.session_state.agent = None
 
 
-def initialize_agent():
-    """Initialize pharmacy safety agent"""
+def initialize_agent(api_key: str | None):
+    """Initialize pharmacy safety agent. Uses env/sidebar key for LLM; works without key (rule-based only)."""
     if st.session_state.agent is None:
-        api_key = os.getenv("OPENAI_API_KEY")
-
-        if not api_key:
-            api_key = st.sidebar.text_input(
-                "OpenAI API Key",
-                type="password"
-            )
-
-            if not api_key:
-                st.warning("Enter API key in sidebar to continue.")
-                return None
-
+        key = (api_key or "").strip() or None
         try:
             with st.spinner("Initializing agent..."):
-                st.session_state.agent = PharmacySafetyAgent(
-                    openai_api_key=api_key
-                )
+                PharmacySafetyAgent = _load_agent()
+                st.session_state.agent = PharmacySafetyAgent(openai_api_key=key)
             return st.session_state.agent
-
         except Exception as e:
             st.error(f"Initialization error: {e}")
             return None
-
     return st.session_state.agent
 
 
-# Sidebar configuration
+# --- Sidebar: API key only when not set by deployer (so visitors can just search) ---
 st.sidebar.header("⚙️ Configuration")
+env_key = os.getenv("OPENAI_API_KEY", "").strip()
+if env_key:
+    # Deployed app: owner set OPENAI_API_KEY in Streamlit secrets → visitors just search, no input
+    st.sidebar.success("Ready. Enter a drug name below and click **Analyze**.")
+    api_key = env_key
+else:
+    # No secret: optional key for AI explanations; app works without it (rule-based)
+    api_key = st.sidebar.text_input(
+        "OpenAI API Key (optional)",
+        type="password",
+        key="openai_api_key",
+        help="Add a key for AI explanations. Leave empty to use rule-based assessment only.",
+    )
+    if api_key:
+        os.environ["OPENAI_API_KEY"] = api_key
+    else:
+        st.sidebar.caption("No key? You can still search — results use rule-based assessment.")
 
-api_key = st.sidebar.text_input(
-    "OpenAI API Key",
-    value=os.getenv("OPENAI_API_KEY", ""),
-    type="password"
-)
-
-if api_key:
-    os.environ["OPENAI_API_KEY"] = api_key
-
-# Initialize agent
-agent = initialize_agent()
+# Initialize agent (with key = LLM explanations; without = rule-based only)
+agent = initialize_agent(api_key or None)
 
 # Main UI
 st.title("💊 Pharmacy Safety & ADR Risk Assessment")
@@ -77,13 +79,13 @@ st.caption(
 
 st.markdown("---")
 
-# Drug input
+# Drug input (stable key avoids element_id errors)
 drug_name = st.text_input(
     "Enter Drug Name",
-    placeholder="Example: Paracetamol, Ibuprofen, Isotretinoin"
+    placeholder="Example: Paracetamol, Ibuprofen, Isotretinoin",
+    key="drug_name_input",
 )
-
-analyze = st.button("🔍 Analyze Drug Safety", use_container_width=True)
+analyze = st.button("🔍 Analyze Drug Safety", use_container_width=True, key="analyze_btn")
 
 # Run assessment
 if analyze:

@@ -19,13 +19,23 @@ class DrugLookup:
     
     def _load_dataset(self):
         """Load the CSV dataset into memory"""
+        if not os.path.isfile(DATA_PATH):
+            raise FileNotFoundError(
+                f"Dataset not found: {DATA_PATH}. "
+                "Run the app from project root: streamlit run ui/streamlit_app.py"
+            )
         try:
-            self.df = pd.read_csv(DATA_PATH)
-            # Normalize drug names for better matching
-            self.df['drug_name_lower'] = self.df['drug_name'].str.lower()
-            self.df['generic_name_lower'] = self.df['generic_name'].fillna('').str.lower()
-        except Exception as e:
-            raise FileNotFoundError(f"Could not load dataset from {DATA_PATH}: {e}")
+            self.df = pd.read_csv(DATA_PATH, encoding="utf-8", on_bad_lines="skip")
+        except TypeError:
+            self.df = pd.read_csv(DATA_PATH, encoding="utf-8")
+        except UnicodeDecodeError:
+            try:
+                self.df = pd.read_csv(DATA_PATH, encoding="latin-1", on_bad_lines="skip")
+            except TypeError:
+                self.df = pd.read_csv(DATA_PATH, encoding="latin-1")
+        # Normalize drug names for better matching
+        self.df["drug_name_lower"] = self.df["drug_name"].astype(str).str.lower()
+        self.df["generic_name_lower"] = self.df["generic_name"].fillna("").astype(str).str.lower()
     
     def search_drug(self, drug_name: str) -> Optional[Dict]:
         """

@@ -1,191 +1,77 @@
-# 💊 AI Pharmacy Safety & ADR Risk Assessment Agent
+# 💊 Pharmacy Safety & ADR Risk Assessment Agent
 
-An AI agent that evaluates drug safety, side effects, pregnancy risk, alcohol interaction, and abuse risk, and explains them in simple language with medical guardrails.
+An AI agent that helps users understand drug safety: side effects, pregnancy risk, alcohol interaction, and abuse potential—in plain language, with strict medical guardrails.
 
-## 🏗️ System Architecture
+---
 
-### Core Components
+## Problem Statement
 
-- **User Interface** – asks for drug name
-- **Data Lookup Tool** – searches your dataset
-- **ADR NLP Analyzer** – analyzes side-effects text
-- **Rule-Based Risk Engine** – pregnancy, alcohol, CSA
-- **LLM Reasoning Agent** – explains risk clearly
-- **Safety Guardrails** – no diagnosis, no prescription
+- Patients and caregivers often struggle to interpret drug labels and safety information.
+- Key risks (pregnancy category, alcohol interaction, abuse potential, severe ADRs) are buried in long text.
+- There is a need for a **single, clear risk level** and **plain-language explanation** without replacing a doctor’s advice.
 
-## 📁 Project Structure
+---
 
-```
-ai-pharmacy-safety-agent/
-│
-├── app.py                     # Entry point
-├── requirements.txt
-├── README.md
-│
-├── data/
-│   └── drugs_side_effects_drugs_com.csv
-│
-├── tools/
-│   ├── drug_lookup.py          # Dataset search
-│   ├── adr_analyzer.py         # NLP on side effects
-│   └── risk_rules.py           # Safety logic
-│
-├── agent/
-│   └── pharmacy_agent.py       # LangChain agent
-│
-├── api/
-│   └── endpoints.py            # FastAPI endpoints
-│
-└── ui/
-    └── streamlit_app.py        # Simple UI
-```
+## Solution
 
-## 🚀 Quick Start
+This app lets anyone **enter a drug name** and get:
 
-### 1. Install Dependencies
+- **Risk level** (Low / Moderate / High) with a simple score  
+- **Explanation** of why that level was assigned  
+- **Risk factors** (pregnancy, CSA schedule, alcohol, ADR severity)  
+- **Safety advice** and a **medical disclaimer**
+
+It combines **rule-based logic** (fixed medical rules) with an **optional LLM** (OpenAI) for explanations. The app works **without an API key** (rule-based only); with a key, it adds AI-generated explanations.
+
+---
+
+## Key Features
+
+| Feature | Description |
+|--------|-------------|
+| **Drug lookup** | Search by brand or generic name against a structured dataset |
+| **ADR analysis** | NLP-style scan of side-effect text for severity indicators |
+| **Risk engine** | Rules for pregnancy category, CSA schedule, alcohol interaction |
+| **LLM explanation** | Optional OpenAI-backed summary in simple language |
+| **Safety guardrails** | No diagnosis, no prescription; always disclaimer + “consult a professional” |
+
+---
+
+## Risk Classification (Summary)
+
+- **HIGH** – Pregnancy D/X, CSA 1–2, or strong life-threatening ADR signals  
+- **MODERATE** – Pregnancy C, alcohol caution, several moderate ADR signals  
+- **LOW** – Pregnancy A/B, no/minimal alcohol concern, mild ADR profile  
+
+---
+
+## How to Run
+
+**From the project root** (folder that contains `app.py`, `ui/`, `data/`):
 
 ```bash
 pip install -r requirements.txt
+python -m streamlit run ui/streamlit_app.py
 ```
 
-### 2. Test the Setup (Optional)
+Open **http://localhost:8501**.  
+Optional: set `OPENAI_API_KEY` in the environment (or in the app sidebar) for AI explanations.
 
-Verify the basic components work without OpenAI API:
+**Deploy (e.g. Streamlit Cloud):**  
+Point the app to this repo and set **Main file path** to `ui/streamlit_app.py`. Add `OPENAI_API_KEY` in secrets so visitors can use the app without entering a key.
 
-```bash
-python test_setup.py
-```
+---
 
-### 3. Set OpenAI API Key
+## Key Points
 
-```bash
-export OPENAI_API_KEY='your-api-key-here'
-```
+- **Problem:** Hard to get a clear, concise drug safety summary from long labels.  
+- **Solution:** One place to type a drug name and get risk level, explanation, factors, and advice.  
+- **Tech:** Python, Streamlit, LangChain/OpenAI (optional), pandas, rule-based risk engine, ADR text analysis.  
+- **Safety:** Rule-based classification; LLM used only for explanation. No diagnosis or prescription; disclaimer always shown.  
+- **Audience:** Patients, caregivers, students, or anyone who wants a quick, readable safety snapshot—always with “consult a healthcare professional.”
 
-Or create a `.env` file:
-```
-OPENAI_API_KEY=your-api-key-here
-```
+---
 
-**Note:** The agent requires OpenAI API key for LLM explanations, but the core risk classification works without it (using rule-based logic).
-
-### 4. Run the Agent
-
-#### Command Line Interface (CLI)
-```bash
-python app.py cli --drug "Isotretinoin"
-```
-
-#### FastAPI Server
-```bash
-python app.py api --host 0.0.0.0 --port 8000
-```
-Then visit: http://localhost:8000/docs
-
-#### Streamlit UI
-```bash
-python app.py ui
-```
-Or directly:
-```bash
-streamlit run ui/streamlit_app.py
-```
-
-## 📊 Dataset Columns Used
-
-| Column | Used for |
-|--------|----------|
-| `drug_name`, `generic_name` | Drug identification |
-| `side_effects` | ADR detection + severity |
-| `pregnancy_category` | Fetal risk rules |
-| `alcohol` | Interaction warning |
-| `csa` | Abuse potential |
-| `rx_otc` | Prescription safety |
-| `drug_classes` | Class-based reasoning |
-| `rating` | Confidence signal |
-
-## ⚠️ Risk Classification Logic
-
-### HIGH RISK 🔴
-- Pregnancy category D / X
-- Side effects mention: breathing difficulty, anaphylaxis
-- CSA Schedule 1 / 2
-
-### MODERATE 🟠
-- Pregnancy category C
-- Severe rash, persistent vomiting
-- Alcohol interaction = X
-
-### LOW 🟢
-- Pregnancy category A / B
-- Mild GI symptoms only
-
-## 🧠 What Makes This an "AI Agent"
-
-Your agent:
-- ✅ Chooses which tools to call
-- ✅ Reasons over multiple signals
-- ✅ Explains why risk is high/medium/low
-- ✅ Applies medical safety constraints
-
-That's agent behavior.
-
-## 📝 Example Output
-
-**Drug:** Isotretinoin  
-**Risk Level:** 🔴 High  
-**Reason:** This drug has a high pregnancy risk (Category X) and may cause severe side effects. Alcohol interaction may increase liver toxicity.  
-**Advice:** Do not use during pregnancy. Consult a qualified healthcare professional immediately.  
-**Disclaimer:** This system provides safety information only and does not replace medical advice.
-
-## 🔧 API Usage
-
-### POST /assess
-```bash
-curl -X POST "http://localhost:8000/assess" \
-  -H "Content-Type: application/json" \
-  -d '{"drug_name": "Isotretinoin"}'
-```
-
-### GET /assess/{drug_name}
-```bash
-curl "http://localhost:8000/assess/Isotretinoin"
-```
-
-## 🛡️ Safety Guardrails
-
-- ❌ **NEVER** diagnoses diseases
-- ❌ **NEVER** prescribes medications
-- ✅ **ALWAYS** includes medical disclaimers
-- ✅ **ALWAYS** recommends consulting healthcare professionals
-- ✅ Uses rule-based logic for risk classification
-
-## 📦 Dependencies
-
-- `langchain` - Agent orchestration
-- `langchain-openai` - OpenAI integration
-- `pandas` - Data processing
-- `fastapi` - API framework
-- `streamlit` - UI framework
-- `pydantic` - Data validation
-
-## 🧪 Development
-
-### Phase 1 (Must do) ✅
-- [x] Drug lookup from CSV
-- [x] Risk rules (pregnancy, alcohol, CSA)
-- [x] LLM explanation
-
-### Phase 2 (Enhancement)
-- [x] NLP severity extraction from side_effects
-- [x] Better explanations
-- [ ] Additional safety checks
-- [ ] Drug interaction analysis
-
-## 📄 License
-
-This project is for educational purposes. Always consult healthcare professionals for medical advice.
-
-## ⚠️ Disclaimer
+## Disclaimer
 
 **This system provides safety information only and does not replace medical advice. Always consult a qualified healthcare professional before making decisions about medications.**

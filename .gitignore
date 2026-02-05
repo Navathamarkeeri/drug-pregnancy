@@ -38,8 +38,8 @@ wheels/
 .DS_Store
 Thumbs.db
 
-# Streamlit
-.streamlit/
+# Streamlit (keep config.toml for deployment; ignore local secrets)
+.streamlit/secrets.toml
 
 # Logs
 *.log

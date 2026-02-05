@@ -5,5 +5,6 @@ pandas==2.2.0
 fastapi==0.109.0
 uvicorn[standard]==0.27.0
 streamlit==1.31.0
-pydantic==2.5.3
+# pydantic v2 is incompatible with langchain 0.1.0; pin to v1
+pydantic==1.10.13
 python-dotenv==1.0.0
