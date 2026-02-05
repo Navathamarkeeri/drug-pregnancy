@@ -1,5 +1,5 @@
 langchain==0.1.0
-langchain-openai==0.0.5
+# langchain-openai removed to avoid tiktoken (needs Rust on Py 3.13)
 openai==1.12.0
 pandas==2.2.0
 fastapi==0.109.0
